@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffd3e6">
+  <title>A Surprise For You ♡</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Patrick+Hand&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg1: #ffd3e6;
+      --bg2: #fff0f6;
+      --cream: #fff8e1;
+      --ink: #2b2226;
+      --green: #a9d99a;
+      --pink: #f4a6c0;
+      --red: #a31526;
+      --shadow: 5px 6px 0 rgba(43, 34, 38, .18);
+      color-scheme: light;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; min-height: 100%; margin: 0; }
+    body {
+      min-height: 100svh;
+      overflow: hidden;
+      color: var(--ink);
+      font-family: "Patrick Hand", "Comic Sans MS", cursive, sans-serif;
+      background: radial-gradient(circle at 28% 18%, var(--bg2), var(--bg1));
+      padding:
+        env(safe-area-inset-top, 0px)
+        env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px)
+        env(safe-area-inset-left, 0px);
+    }
+    button { font: inherit; color: inherit; }
+    .floaties { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+    .floaty {
+      position: absolute; bottom: -12vh; opacity: .55; user-select: none;
+      animation: driftUp linear infinite;
+      filter: drop-shadow(0 2px 1px rgba(255,255,255,.35));
+    }
+    @keyframes driftUp {
+      from { transform: translate3d(0, 0, 0) rotate(-12deg); }
+      to { transform: translate3d(24px, -125vh, 0) rotate(24deg); }
+    }
+    .screen {
+      position: fixed; inset: 0; z-index: 1; display: none;
+      align-items: center; justify-content: center; flex-direction: column;
+      gap: 14px; padding: 22px 16px;
+      padding-top: max(22px, env(safe-area-inset-top));
+      padding-bottom: max(22px, env(safe-area-inset-bottom));
+      overflow-y: auto; overscroll-behavior: contain;
+    }
+    .screen.active { display: flex; animation: screenIn .42s ease both; }
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(8px) scale(.965); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .window {
+      position: relative; width: min(360px, 94vw); max-height: 100%;
+      overflow: visible; background: var(--cream);
+      border: 2.5px solid var(--ink); border-radius: 12px;
+      box-shadow: var(--shadow); z-index: 1;
+    }
+    .titlebar {
+      height: 28px; display: flex; align-items: center; justify-content: flex-end;
+      gap: 4px; padding: 0 8px; background: var(--green);
+      border-bottom: 2.5px solid var(--ink); border-radius: 9px 9px 0 0;
+    }
+    .titlebar span {
+      display: block; width: 11px; height: 11px; border: 2px solid var(--ink);
+      border-radius: 2px; background: var(--cream);
+    }
+    .window-content { padding: 22px 18px 20px; text-align: center; }
+    .btn {
+      min-height: 42px; padding: 8px 15px; border: 2.5px solid var(--ink);
+      border-radius: 9px; box-shadow: 0 3px 0 rgba(43,34,38,.25);
+      font-size: 18px; cursor: pointer; touch-action: manipulation;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .btn:active { transform: translateY(3px); box-shadow: none; }
+    .btn:focus-visible { outline: 3px solid #7a3e5a; outline-offset: 3px; }
+    .green { background: var(--green); }
+    .pink { background: var(--pink); }
+    h2 { margin: 0 0 6px; font-size: 25px; line-height: 1.1; }
+    .subtitle { margin: 0 0 14px; opacity: .72; font-size: 16px; }
+    .alert-icon {
+      width: 48px; height: 48px; margin: 0 auto 12px; border: 2.5px solid var(--ink);
+      border-radius: 50%; background: #ffe66b; font: 700 29px/43px "Patrick Hand", cursive;
+    }
+    .button-row {
+      position: relative; display: flex; justify-content: center; align-items: center;
+      flex-wrap: wrap; gap: 12px; min-height: 50px;
+    }
+    .error-window {
+      position: absolute; z-index: -1; top: -49px; right: -27px;
+      width: 128px; transform: rotate(5deg); border: 2px solid var(--ink);
+      border-radius: 5px; background: #fff; box-shadow: 3px 4px 0 rgba(0,0,0,.12);
+      text-align: left; font-size: 13px; overflow: hidden;
+    }
+    .error-window b { display: block; padding: 2px 7px; background: var(--pink); border-bottom: 2px solid var(--ink); }
+    .error-window span { display: block; padding: 5px 7px; }
+    #noButton { position: relative; }
+    .script-title {
+      margin: 0; color: var(--red); font: 400 clamp(34px, 10vw, 46px)/1.15 Pacifico, cursive;
+      text-align: center; text-shadow: 0 2px 0 rgba(255,255,255,.6);
+    }
+    #dateDisplay {
+      margin: 0 0 13px; padding: 9px 6px; border: 2.5px solid var(--ink);
+      border-radius: 9px; background: #fff; font-size: 23px; letter-spacing: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 13px; }
+    .keypad .btn { min-height: 46px; padding: 7px 0; font-size: 21px; }
+    #dateMessage { min-height: 22px; margin: 9px 0 0; color: var(--red); font-size: 16px; }
+    .shake { animation: shake .38s ease; }
+    @keyframes shake {
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .song-screen {
+      background: linear-gradient(rgba(255,214,230,.66), rgba(255,214,230,.78)),
+        radial-gradient(circle at 70% 28%, #d98a9a, #8a6a86 72%);
+    }
+    .player {
+      display: flex; align-items: center; gap: 11px; width: min(330px, 90vw);
+      padding: 11px 12px; color: #fff; text-align: left;
+      background: #861b2b; border: 2px solid #40101a; border-radius: 10px;
+      box-shadow: 0 6px 14px rgba(0,0,0,.22);
+    }
+    .cover {
+      flex: 0 0 54px; width: 54px; height: 54px; display: grid; place-items: center;
+      border: 1px solid rgba(255,255,255,.4); border-radius: 7px;
+      background: linear-gradient(135deg, #f6a6c0, #a9d99a); font-size: 25px;
+      overflow: hidden;
+    }
+    .cover img { width: 100%; height: 100%; object-fit: cover; }
+    .track { flex: 1; min-width: 0; font-size: 18px; line-height: 1.1; overflow-wrap: anywhere; }
+    .track small { display: block; margin-top: 4px; opacity: .78; font-size: 14px; }
+    .play-button {
+      flex: 0 0 38px; width: 38px; height: 38px; border: 2px solid #3a1018;
+      border-radius: 50%; background: #fff; cursor: pointer; font-size: 17px;
+    }
+    .music-art { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 18px 0 15px; }
+    .vinyl {
+      flex: 0 0 100px; width: 100px; height: 100px; border: 3px solid #090909;
+      border-radius: 50%; background:
+        radial-gradient(circle, #d99b61 0 11%, #171717 12% 39%, #333 40% 43%, #101010 44% 100%);
+      box-shadow: 0 4px 10px rgba(0,0,0,.3);
+    }
+    .vinyl.spinning { animation: spin 3s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .polaroid {
+      width: 137px; padding: 7px 7px 24px; background: #fff; border: 1px solid #ddd;
+      box-shadow: 0 6px 14px rgba(0,0,0,.25); transform: rotate(4deg);
+    }
+    .polaroid-picture {
+      width: 100%; height: 105px; display: grid; place-items: center;
+      overflow: hidden; background: linear-gradient(145deg, #9fd0f5, #f8d9e7); font-size: 42px;
+    }
+    .polaroid-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .song-caption {
+      display: flex; justify-content: space-between; align-items: center;
+      width: min(330px, 90vw); gap: 8px; margin-bottom: 4px; color: var(--red); font-size: 16px;
+    }
+    .tag { padding: 2px 9px; color: #fff; background: #c8213a; border-radius: 4px; transform: rotate(-3deg); white-space: nowrap; }
+    .book {
+      position: relative; display: grid; place-items: center; width: 174px; height: 226px;
+      padding-left: 12px; border: 3px solid var(--ink); border-radius: 7px 13px 13px 7px;
+      background: var(--pink); box-shadow: 7px 8px 0 rgba(0,0,0,.18);
+      cursor: pointer; animation: floatBook 3s ease-in-out infinite;
+    }
+    .book::before {
+      content: ""; position: absolute; inset: 0 auto 0 0; width: 17px;
+      background: var(--green); border-right: 3px solid var(--ink);
+    }
+    .book-label {
+      margin-left: 10px; padding: 9px 14px; border: 2.5px solid var(--ink);
+      border-radius: 7px; background: var(--cream); font: 24px/1.2 Pacifico, cursive;
+    }
+    @keyframes floatBook { 50% { transform: translateY(-8px) rotate(-1deg); } }
+    .hint { margin: 4px 0 0; font: 17px Pacifico, cursive; }
+    .album-page {
+      width: min(340px, 90vw); padding: 14px; text-align: center;
+      background: var(--cream); border: 2.5px solid var(--ink); border-radius: 11px;
+      box-shadow: var(--shadow);
+    }
+    .photo-frame {
+      width: 100%; height: min(48svh, 390px); min-height: 190px;
+      display: grid; place-items: center; overflow: hidden;
+      border: 2px solid var(--ink); border-radius: 7px;
+      background: linear-gradient(145deg, #ffd0e0, #cfe6fb); font-size: 64px;
+    }
+    .photo-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .photo-caption { margin: 11px 0 2px; font-size: 21px; overflow-wrap: anywhere; }
+    .album-nav { display: flex; align-items: center; justify-content: center; gap: 16px; }
+    #pageNumber { min-width: 54px; text-align: center; font-size: 18px; }
+    .empty-note { opacity: .75; font-size: 14px; margin-top: 8px; }
+    @media (max-width: 360px) {
+      .screen { padding-left: 12px; padding-right: 12px; }
+      .window-content { padding: 19px 14px 17px; }
+      .music-art { gap: 12px; }
+      .vinyl { width: 84px; height: 84px; flex-basis: 84px; }
+      .polaroid { width: 120px; }
+      .polaroid-picture { height: 91px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="floaties" id="floaties" aria-hidden="true"></div>
+
+  <main>
+    <!-- Screen 1: playful invitation -->
+    <section class="screen active" id="screen0" aria-label="A little surprise">
+      <div class="window">
+        <div class="error-window" aria-hidden="true"><b id="errorTitle"></b><span id="errorBody"></span></div>
+        <div class="titlebar"><span></span><span></span><span></span></div>
+        <div class="window-content">
+          <div class="alert-icon">!</div>
+          <h2 id="introQuestion"></h2>
+          <p class="subtitle" id="introSubtitle"></p>
+          <div class="button-row">
+            <button class="btn green" id="yesButton" type="button"></button>
+            <button class="btn pink" id="noButton" type="button"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 2: date lock -->
+    <section class="screen" id="screen1" aria-label="Date lock">
+      <div class="window" id="dateWindow">
+        <div class="titlebar"><span></span><span></span><span></span></div>
+        <div class="window-content">
+          <h2 id="dateQuestion"></h2>
+          <p class="subtitle" id="dateSubtitle"></p>
+          <div id="dateDisplay" aria-live="polite">-- / -- / ----</div>
+          <div class="keypad" id="keypad"></div>
+          <button class="btn pink" id="unlockButton" type="button" style="width:100%"></button>
+          <p id="dateMessage" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: song -->
+    <section class="screen song-screen" id="screen2" aria-label="Song for you">
+      <h1 class="script-title" id="songHeading"></h1>
+      <div class="player">
+        <div class="cover" id="songCover" aria-hidden="true">♫</div>
+        <div class="track"><span id="songTitle"></span><small id="songArtist"></small></div>
+        <button class="play-button" id="playButton" type="button" aria-label="Play song" aria-pressed="false">▶</button>
+      </div>
+      <div class="music-art">
+        <div class="vinyl" id="vinyl" aria-label="Vinyl record"></div>
+        <div class="polaroid"><div class="polaroid-picture" id="songPhoto">🤍</div></div>
+      </div>
+      <div class="song-caption"><span id="songCaption"></span><span class="tag" id="songTag"></span></div>
+      <button class="btn pink" id="continueButton" type="button"></button>
+      <audio id="audio" preload="none" loop></audio>
+    </section>
+
+    <!-- Screen 4: album cover -->
+    <section class="screen" id="screen3" aria-label="Our album">
+      <button class="book" id="openAlbumButton" type="button" aria-label="Open our album">
+        <span class="book-label" id="albumTitle"></span>
+      </button>
+      <p class="hint" id="albumHint"></p>
+    </section>
+
+    <!-- Screen 5: album pages -->
+    <section class="screen" id="screen4" aria-label="Album pages">
+      <div class="album-page">
+        <div class="photo-frame" id="photoFrame"></div>
+        <p class="photo-caption" id="photoCaption"></p>
+      </div>
+      <div class="album-nav">
+        <button class="btn green" id="previousButton" type="button" aria-label="Previous photo">‹</button>
+        <span id="pageNumber" aria-live="polite"></span>
+        <button class="btn pink" id="nextButton" type="button" aria-label="Next photo">›</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    /* ============================================================
+       EDIT EVERYTHING HERE.
+       Date format: DDMMYYYY (example: 11022025 = 11 Feb 2025).
+       Use full, direct image URLs and a direct MP3 URL.
+       ============================================================ */
+    const CONFIG = {
+      // Screen 1: invitation
+      intro: {
+        question: "Are you interested to know?",
+        subtitle: "I made something just for you",
+        yesButton: "Yes, plz!",
+        noButton: "Are you sure? 🥺",
+        noButtonMessages: ["Are you sure? 🥺", "Really sure? 😢", "Pretty please? 🥹", "Okay… Yes 💗"],
+        errorTitle: "Error",
+        errorBody: "System error<br>OK"
+      },
+
+      // Screen 2: secret date
+      date: "11022025", // DDMMYYYY — change this to your special date
+      dateQuestion: "When do I choose you?",
+      dateSubtitle: "Every day. Start with today.",
+      dateWrongMessage: "Not that day… try again 🥺",
+      unlockButton: "Unlock my surprise ♡",
+
+      // Screen 3: song details
+      songHeading: "Song For You",
+      songTitle: "Our song",
+      songArtist: "for you",
+      songUrl: "", // Paste a direct .mp3 URL here
+      songCoverUrl: "", // Optional square cover image URL
+      songPhotoUrl: "", // Optional photo shown in the polaroid
+      songCaption: "my favorite kind of love",
+      songTag: "you & me",
+      continueButton: "Continue ♡",
+
+      // Screen 4: album cover
+      albumTitle: "Our Album",
+      albumHint: "tap to open ♡",
+
+      // Screen 5: one photo and caption per page
+      album: [
+        { image: "", emoji: "🧸", caption: "The day we met" },
+        { image: "", emoji: "🌷", caption: "My favorite smile" },
+        { image: "", emoji: "💌", caption: "I love you, always" }
+      ],
+
+      // Floating background decorations
+      floaties: ["💗", "🧸", "💕", "🌸", "💖", "🌷"]
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let currentScreen = 0;
+    let noTaps = 0;
+    let enteredDate = "";
+    let albumIndex = 0;
+    let isPlaying = false;
+
+    function showScreen(index) {
+      const next = $("screen" + index);
+      if (!next) return;
+      document.querySelectorAll(".screen").forEach((screen) => {
+        screen.classList.remove("active");
+        screen.setAttribute("aria-hidden", "true");
+      });
+      next.classList.add("active");
+      next.setAttribute("aria-hidden", "false");
+      currentScreen = index;
+    }
+
+    function setText(id, value) {
+      $(id).textContent = value ?? "";
+    }
+
+    // Fill all editable screen copy from CONFIG.
+    setText("introQuestion", CONFIG.intro.question);
+    setText("introSubtitle", CONFIG.intro.subtitle);
+    setText("yesButton", CONFIG.intro.yesButton);
+    setText("noButton", CONFIG.intro.noButton);
+    $("errorTitle").textContent = CONFIG.intro.errorTitle;
+    $("errorBody").innerHTML = CONFIG.intro.errorBody;
+    setText("dateQuestion", CONFIG.dateQuestion);
+    setText("dateSubtitle", CONFIG.dateSubtitle);
+    setText("unlockButton", CONFIG.unlockButton);
+    setText("songHeading", CONFIG.songHeading);
+    setText("songTitle", CONFIG.songTitle);
+    setText("songArtist", CONFIG.songArtist);
+    setText("songCaption", CONFIG.songCaption);
+    setText("songTag", CONFIG.songTag);
+    setText("continueButton", CONFIG.continueButton);
+    setText("albumTitle", CONFIG.albumTitle);
+    setText("albumHint", CONFIG.albumHint);
+
+    // The "no" button changes its message, dodges around, then accepts.
+    $("yesButton").addEventListener("click", () => showScreen(1));
+    $("noButton").addEventListener("click", () => {
+      noTaps += 1;
+      const messages = CONFIG.intro.noButtonMessages;
+      const messageIndex = Math.min(noTaps, messages.length - 1);
+      setText("noButton", messages[messageIndex]);
+      if (noTaps >= 4) {
+        showScreen(1);
+        return;
+      }
+      const x = Math.round(Math.random() * 86 - 43);
+      const y = Math.round(Math.random() * 38 - 19);
+      $("noButton").style.transform = `translate(${x}px, ${y}px)`;
+    });
+
+    // Date keypad. Input is always eight digits in DDMMYYYY order.
+    function renderDate() {
+      const padded = (enteredDate + "________").slice(0, 8);
+      $("dateDisplay").textContent =
+        `${padded.slice(0, 2)} / ${padded.slice(2, 4)} / ${padded.slice(4, 8)}`.replaceAll("_", "–");
+    }
+
+    const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"];
+    keys.forEach((key, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `btn ${index % 2 === 0 ? "green" : "pink"}`;
+      button.textContent = key;
+      button.setAttribute("aria-label", key === "⌫" ? "Backspace" : key === "C" ? "Clear date" : key);
+      button.addEventListener("click", () => {
+        if (key === "C") enteredDate = "";
+        else if (key === "⌫") enteredDate = enteredDate.slice(0, -1);
+        else if (enteredDate.length < 8) enteredDate += key;
+        $("dateMessage").textContent = "";
+        renderDate();
+      });
+      $("keypad").appendChild(button);
+    });
+
+    function validDateInput(value) {
+      if (!/^\d{8}$/.test(value)) return false;
+      const day = Number(value.slice(0, 2));
+      const month = Number(value.slice(2, 4));
+      const year = Number(value.slice(4, 8));
+      const date = new Date(year, month - 1, day);
+      return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+    }
+
+    $("unlockButton").addEventListener("click", () => {
+      if (enteredDate === CONFIG.date && validDateInput(enteredDate)) {
+        showScreen(2);
+      } else {
+        setText("dateMessage", CONFIG.dateWrongMessage);
+        const windowElement = $("dateWindow");
+        windowElement.classList.remove("shake");
+        void windowElement.offsetWidth;
+        windowElement.classList.add("shake");
+      }
+    });
+    renderDate();
+
+    // Song player: the vinyl spins only while audio is actually playing.
+    const audio = $("audio");
+    if (CONFIG.songUrl) audio.src = CONFIG.songUrl;
+    if (CONFIG.songCoverUrl) {
+      const coverImage = document.createElement("img");
+      coverImage.src = CONFIG.songCoverUrl;
+      coverImage.alt = "Song cover";
+      $("songCover").replaceChildren(coverImage);
+    }
+    if (CONFIG.songPhotoUrl) {
+      const photo = document.createElement("img");
+      photo.src = CONFIG.songPhotoUrl;
+      photo.alt = "A favorite photo";
+      $("songPhoto").replaceChildren(photo);
+    }
+    function updatePlayback(playing) {
+      isPlaying = playing;
+      $("playButton").textContent = playing ? "Ⅱ" : "▶";
+      $("playButton").setAttribute("aria-label", playing ? "Pause song" : "Play song");
+      $("playButton").setAttribute("aria-pressed", String(playing));
+      $("vinyl").classList.toggle("spinning", playing);
+    }
+    audio.addEventListener("play", () => updatePlayback(true));
+    audio.addEventListener("pause", () => updatePlayback(false));
+    audio.addEventListener("ended", () => updatePlayback(false));
+    $("playButton").addEventListener("click", async () => {
+      if (!CONFIG.songUrl) {
+        setText("songArtist", "Add your MP3 link in CONFIG ♡");
+        return;
+      }
+      if (isPlaying) audio.pause();
+      else {
+        try { await audio.play(); }
+        catch { setText("songArtist", "This audio link couldn't be played"); }
+      }
+    });
+    $("continueButton").addEventListener("click", () => showScreen(3));
+
+    // Album pages.
+    function renderAlbumPage() {
+      const photos = CONFIG.album;
+      if (!photos.length) {
+        $("photoFrame").textContent = "♡";
+        setText("photoCaption", "Add your photos in CONFIG");
+        setText("pageNumber", "0 / 0");
+        $("previousButton").disabled = true;
+        $("nextButton").disabled = true;
+        return;
+      }
+      const page = photos[albumIndex];
+      $("photoFrame").replaceChildren();
+      if (page.image) {
+        const img = document.createElement("img");
+        img.src = page.image;
+        img.alt = page.caption || `Album photo ${albumIndex + 1}`;
+        $("photoFrame").appendChild(img);
+      } else {
+        $("photoFrame").textContent = page.emoji || "♡";
+      }
+      setText("photoCaption", page.caption || "");
+      setText("pageNumber", `${albumIndex + 1} / ${photos.length}`);
+      $("previousButton").disabled = albumIndex === 0;
+      $("nextButton").disabled = albumIndex === photos.length - 1;
+      $("previousButton").style.opacity = albumIndex === 0 ? ".45" : "1";
+      $("nextButton").style.opacity = albumIndex === photos.length - 1 ? ".45" : "1";
+    }
+
+    $("openAlbumButton").addEventListener("click", () => {
+      albumIndex = 0;
+      renderAlbumPage();
+      showScreen(4);
+    });
+    $("previousButton").addEventListener("click", () => {
+      if (albumIndex > 0) { albumIndex -= 1; renderAlbumPage(); }
+    });
+    $("nextButton").addEventListener("click", () => {
+      if (albumIndex < CONFIG.album.length - 1) { albumIndex += 1; renderAlbumPage(); }
+    });
+
+    // Gentle floating hearts, bears and flowers behind all screens.
+    const floaties = $("floaties");
+    CONFIG.floaties.forEach((symbol, index) => {
+      for (let count = 0; count < 3; count += 1) {
+        const item = document.createElement("span");
+        item.className = "floaty";
+        item.textContent = symbol;
+        item.style.left = `${Math.random() * 100}%`;
+        item.style.fontSize = `${16 + Math.random() * 13}px`;
+        item.style.animationDuration = `${14 + Math.random() * 13}s`;
+        item.style.animationDelay = `${-Math.random() * 24}s`;
+        floaties.appendChild(item);
+      }
+    });
+  </script>
+</body>
+</html>
