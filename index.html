@@ -102,7 +102,15 @@
     }
     .error-window b { display: block; padding: 2px 7px; background: var(--pink); border-bottom: 2px solid var(--ink); }
     .error-window span { display: block; padding: 5px 7px; }
-    #noButton { position: relative; }
+    #noButton {
+      position: relative;
+      transition: left .28s ease, top .28s ease, transform .28s ease;
+      will-change: left, top, transform;
+    }
+    #noButton.running-away {
+      position: fixed;
+      z-index: 20;
+    }
     .script-title {
       margin: 0; color: var(--red); font: 400 clamp(34px, 10vw, 46px)/1.15 Pacifico, cursive;
       text-align: center; text-shadow: 0 2px 0 rgba(255,255,255,.6);
@@ -262,6 +270,14 @@
       <div class="song-caption"><span id="songCaption"></span><span class="tag" id="songTag"></span></div>
       <button class="btn pink" id="continueButton" type="button"></button>
       <audio id="audio" preload="none" loop></audio>
+      <div id="youtubePlayer" aria-hidden="true"
+           style="position:fixed;width:1px;height:1px;left:-10000px;top:0;overflow:hidden"></div>
+      <a id="songFallbackLink"
+         href="https://www.youtube.com/watch?v=oyPvTOIAzFo"
+         target="_blank" rel="noopener noreferrer"
+         style="color:#861b2b;font-size:15px">
+        Open the song on YouTube ♡
+      </a>
     </section>
 
     <!-- Screen 4: album cover -->
@@ -305,20 +321,21 @@
       },
 
       // Screen 2: secret date
-      date: "11022025", // DDMMYYYY — change this to your special date
+      date: "26062026", // DDMMYYYY — change this to your special date
       dateQuestion: "When do I choose you?",
       dateSubtitle: "Every day. Start with today.",
       dateWrongMessage: "Not that day… try again 🥺",
       unlockButton: "Unlock my surprise ♡",
 
       // Screen 3: song details
-      songHeading: "Song For You",
-      songTitle: "Our song",
-      songArtist: "for you",
-      songUrl: "", // Paste a direct .mp3 URL here
+      songHeading: "A song for you ♡",
+      songTitle: "أنا لحبيبي وحبيبي إلي",
+      songArtist: "فيروز",
+      songUrl: "", // Optional: direct MP3 URL; leave empty to use YouTube
+      songYoutubeId: "oyPvTOIAzFo", // YouTube video ID
       songCoverUrl: "", // Optional square cover image URL
       songPhotoUrl: "", // Optional photo shown in the polaroid
-      songCaption: "my favorite kind of love",
+      songCaption: "إنت حبيبي وأجمل أيامي",
       songTag: "you & me",
       continueButton: "Continue ♡",
 
@@ -381,18 +398,39 @@
 
     // The "no" button changes its message, dodges around, then accepts.
     $("yesButton").addEventListener("click", () => showScreen(1));
+    function moveNoButton() {
+      const button = $("noButton");
+      const margin = 16;
+      const maxX = Math.max(margin, window.innerWidth - button.offsetWidth - margin);
+      const maxY = Math.max(margin, window.innerHeight - button.offsetHeight - margin);
+      const x = Math.round(margin + Math.random() * (maxX - margin));
+      const y = Math.round(margin + Math.random() * (maxY - margin));
+
+      button.classList.add("running-away");
+      button.style.left = `${x}px`;
+      button.style.top = `${y}px`;
+      button.style.transform = `rotate(${Math.round(Math.random() * 18 - 9)}deg)`;
+    }
+
+    $("noButton").addEventListener("pointerenter", moveNoButton);
     $("noButton").addEventListener("click", () => {
       noTaps += 1;
       const messages = CONFIG.intro.noButtonMessages;
       const messageIndex = Math.min(noTaps, messages.length - 1);
       setText("noButton", messages[messageIndex]);
       if (noTaps >= 4) {
+        $("noButton").classList.remove("running-away");
+        $("noButton").style.left = "";
+        $("noButton").style.top = "";
+        $("noButton").style.transform = "";
         showScreen(1);
         return;
       }
-      const x = Math.round(Math.random() * 86 - 43);
-      const y = Math.round(Math.random() * 38 - 19);
-      $("noButton").style.transform = `translate(${x}px, ${y}px)`;
+      moveNoButton();
+    });
+
+    window.addEventListener("resize", () => {
+      if ($("noButton").classList.contains("running-away")) moveNoButton();
     });
 
     // Date keypad. Input is always eight digits in DDMMYYYY order.
@@ -441,9 +479,16 @@
     });
     renderDate();
 
-    // Song player: the vinyl spins only while audio is actually playing.
+    // Song player: the vinyl follows the real playback state.
     const audio = $("audio");
-    if (CONFIG.songUrl) audio.src = CONFIG.songUrl;
+    let youtubePlayer = null;
+    let youtubeReady = false;
+
+    if (CONFIG.songUrl) {
+      audio.src = CONFIG.songUrl;
+      $("songFallbackLink").hidden = true;
+    }
+
     if (CONFIG.songCoverUrl) {
       const coverImage = document.createElement("img");
       coverImage.src = CONFIG.songCoverUrl;
@@ -456,6 +501,7 @@
       photo.alt = "A favorite photo";
       $("songPhoto").replaceChildren(photo);
     }
+
     function updatePlayback(playing) {
       isPlaying = playing;
       $("playButton").textContent = playing ? "Ⅱ" : "▶";
@@ -463,18 +509,64 @@
       $("playButton").setAttribute("aria-pressed", String(playing));
       $("vinyl").classList.toggle("spinning", playing);
     }
+
     audio.addEventListener("play", () => updatePlayback(true));
     audio.addEventListener("pause", () => updatePlayback(false));
     audio.addEventListener("ended", () => updatePlayback(false));
+
+    // Load YouTube's official player API only when an MP3 URL isn't supplied.
+    let youtubeApiReady;
+    if (!CONFIG.songUrl) {
+      youtubeApiReady = new Promise((resolve) => {
+        window.onYouTubeIframeAPIReady = () => {
+          youtubePlayer = new YT.Player("youtubePlayer", {
+            videoId: CONFIG.songYoutubeId,
+            playerVars: {
+              enablejsapi: 1,
+              playsinline: 1,
+              rel: 0
+            },
+            events: {
+              onReady: () => {
+                youtubeReady = true;
+                resolve();
+              },
+              onStateChange: (event) => {
+                // 1 = playing; 2 = paused; 0 = ended.
+                if (event.data === 1) updatePlayback(true);
+                else if (event.data === 0 || event.data === 2) updatePlayback(false);
+              },
+              onError: () => {
+                updatePlayback(false);
+                setText("songArtist", "Open the song on YouTube ♡");
+              }
+            }
+          });
+        };
+
+        const apiScript = document.createElement("script");
+        apiScript.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(apiScript);
+      });
+    }
+
     $("playButton").addEventListener("click", async () => {
-      if (!CONFIG.songUrl) {
-        setText("songArtist", "Add your MP3 link in CONFIG ♡");
+      if (CONFIG.songUrl) {
+        if (isPlaying) audio.pause();
+        else {
+          try { await audio.play(); }
+          catch { setText("songArtist", "This audio link couldn't be played"); }
+        }
         return;
       }
-      if (isPlaying) audio.pause();
-      else {
-        try { await audio.play(); }
-        catch { setText("songArtist", "This audio link couldn't be played"); }
+
+      try {
+        await youtubeApiReady;
+        if (!youtubeReady || !youtubePlayer) return;
+        if (isPlaying) youtubePlayer.pauseVideo();
+        else youtubePlayer.playVideo();
+      } catch {
+        setText("songArtist", "Open the song on YouTube ♡");
       }
     });
     $("continueButton").addEventListener("click", () => showScreen(3));
